@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: moshpit
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: 3000
+      - key: ALLOWED_ORIGIN
+        sync: false
+      - key: VITE_ADSENSE_CLIENT
+        sync: false
+      - key: VITE_ADSENSE_SLOT_LANDING
+        sync: false
+      - key: VITE_ADSENSE_SLOT_ROOM
+        sync: false
