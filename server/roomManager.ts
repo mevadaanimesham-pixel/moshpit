@@ -471,7 +471,7 @@ export class RoomManager {
         const audiusMatch = /^https:\/\/api\.audius\.co\/v1\/tracks\/([a-zA-Z0-9_-]{1,32})\/stream/.exec(query);
         if (audiusMatch) {
           const audiusId = audiusMatch[1];
-          const hintObj = isRecord(msg.metadataHint) ? msg.metadataHint : {};
+          const hintObj: Record<string, unknown> = isRecord(msg.metadataHint) ? msg.metadataHint : {};
           const source: AudioSource = {
             id: `aud_${audiusId}`,
             youtubeId: `aud_${audiusId}`,
