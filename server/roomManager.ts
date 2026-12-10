@@ -467,6 +467,47 @@ export class RoomManager {
         const wantAutoPlay = msg.autoPlay === true;
         const safeHint = sanitizeMetadataHint(msg.metadataHint);
 
+        // Instant zero-yt-dlp path for Audius public tracks
+        const audiusMatch = /^https:\/\/api\.audius\.co\/v1\/tracks\/([a-zA-Z0-9_-]{1,32})\/stream/.exec(query);
+        if (audiusMatch) {
+          const audiusId = audiusMatch[1];
+          const hintObj = isRecord(msg.metadataHint) ? msg.metadataHint : {};
+          const source: AudioSource = {
+            id: `aud_${audiusId}`,
+            youtubeId: `aud_${audiusId}`,
+            title: typeof hintObj.title === 'string' && hintObj.title.trim() ? hintObj.title.trim().slice(0, 160) : `Track ${audiusId}`,
+            artist: typeof hintObj.artist === 'string' && hintObj.artist.trim() ? hintObj.artist.trim().slice(0, 100) : 'Audius Artist',
+            durationSeconds:
+              typeof hintObj.durationSeconds === 'number' && Number.isFinite(hintObj.durationSeconds)
+                ? Math.round(Math.max(0, hintObj.durationSeconds))
+                : 0,
+            thumbnailUrl:
+              typeof hintObj.thumbnailUrl === 'string' && hintObj.thumbnailUrl.startsWith('https://')
+                ? hintObj.thumbnailUrl
+                : '/logo.jpg',
+            audioUrl: `/api/audius/stream/${encodeURIComponent(audiusId)}`,
+            addedBy: sender.username,
+          };
+          this.addAudioSource(room, source);
+          this.broadcast(room, {
+            type: 'STREAM_JOB_UPDATE',
+            job: {
+              jobId,
+              query,
+              status: 'ready',
+              progress: 100,
+              message: `"${source.title}" added to queue`,
+              source,
+            },
+          });
+          if (wantAutoPlay && room.playVersion === requestPlayVersion) {
+            this.scheduleTrackPlay(room, source.id, 0);
+          } else {
+            this.broadcastRoomState(room);
+          }
+          break;
+        }
+
         if (isYouTubePlaylistUrl(query)) {
           void (async () => {
             try {
