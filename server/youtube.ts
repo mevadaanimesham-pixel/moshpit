@@ -16,6 +16,29 @@ const MAX_CACHED_AUDIO_FILES = 100;
 const MAX_CACHED_AUDIO_BYTES = 500 * 1024 * 1024;
 const MAX_RELATED_CACHE_SIZE = 200;
 
+let cachedCookiesPath: string | null | undefined;
+function getYtDlpExtraArgs(): string[] {
+  const args = ['--extractor-args', 'youtube:player_client=android,web'];
+  if (cachedCookiesPath === undefined) {
+    const b64 = (process.env.YT_DLP_COOKIES_B64 ?? '').trim();
+    if (b64) {
+      try {
+        const targetPath = path.join(os.tmpdir(), 'moshpit-yt-cookies.txt');
+        fs.writeFileSync(targetPath, Buffer.from(b64, 'base64').toString('utf8'), 'utf8');
+        cachedCookiesPath = targetPath;
+      } catch {
+        cachedCookiesPath = null;
+      }
+    } else {
+      cachedCookiesPath = null;
+    }
+  }
+  if (cachedCookiesPath) {
+    args.push('--cookies', cachedCookiesPath);
+  }
+  return args;
+}
+
 const activeDownloadProcs = new Set<ChildProcess>();
 const inFlightDownloads = new Map<string, Promise<AudioSource>>();
 
@@ -429,6 +452,7 @@ async function runYouTubeDownload(
   // Single-pass download of fast-decoding native m4a/webm audio (<=160kbps for rapid LAN streaming)
   const meta = await new Promise<YtDlpJson>((resolve, reject) => {
     const proc = spawn(ytDlpCmd, [
+      ...getYtDlpExtraArgs(),
       '-f',
       'bestaudio[ext=m4a][abr<=160]/bestaudio[ext=m4a]/bestaudio[ext=webm]/bestaudio',
       '--concurrent-fragments',
