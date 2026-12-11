@@ -7,7 +7,6 @@ import net from 'node:net';
 import path from 'node:path';
 import QRCode from 'qrcode';
 import { WebSocketServer, type WebSocket } from 'ws';
-import { isValidAudiusId, searchAudius } from './audius.js';
 import { getLanNetworkInfo } from './lanInfo.js';
 import { fetchSyncedLyrics } from './lyrics.js';
 import { RoomManager } from './roomManager.js';
@@ -76,41 +75,11 @@ app.get('/api/youtube/search', async (req, res) => {
     return;
   }
   try {
-    const [audiusResults, ytResults] = await Promise.all([
-      searchAudius(q).catch(() => []),
-      searchYouTube(q).catch(() => []),
-    ]);
-    res.json({ results: [...audiusResults, ...ytResults] });
+    const results = await searchYouTube(q);
+    res.json({ results });
   } catch (err: unknown) {
     console.error('[youtube/search]', err);
-    res.status(500).json({ error: 'Music search failed', results: [] });
-  }
-});
-
-app.get('/api/audius/stream/:trackId', async (req, res) => {
-  const { trackId } = req.params;
-  if (!isValidAudiusId(trackId)) {
-    res.status(400).json({ error: 'Invalid Audius track ID' });
-    return;
-  }
-  try {
-    const upstream = await fetch(
-      `https://api.audius.co/v1/tracks/${encodeURIComponent(trackId)}/stream?app_name=Moshpit`,
-      { redirect: 'follow', signal: AbortSignal.timeout(20_000) }
-    );
-    if (!upstream.ok || !upstream.body) {
-      res.status(502).json({ error: 'Failed to stream Audius track' });
-      return;
-    }
-    const contentType = upstream.headers.get('content-type') ?? 'audio/mpeg';
-    res.setHeader('Content-Type', contentType);
-    const contentLength = upstream.headers.get('content-length');
-    if (contentLength) res.setHeader('Content-Length', contentLength);
-    res.setHeader('Cache-Control', 'public, max-age=3600');
-    const arrayBuf = await upstream.arrayBuffer();
-    res.send(Buffer.from(arrayBuf));
-  } catch {
-    res.status(502).json({ error: 'Audius stream failed' });
+    res.status(500).json({ error: 'YouTube search failed', results: [] });
   }
 });
 
