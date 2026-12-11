@@ -18,7 +18,7 @@ const MAX_RELATED_CACHE_SIZE = 200;
 
 let cachedCookiesPath: string | null | undefined;
 function getYtDlpExtraArgs(): string[] {
-  const args = ['--extractor-args', 'youtube:player_client=android,web'];
+  const args: string[] = [];
   if (cachedCookiesPath === undefined) {
     const b64 = (process.env.YT_DLP_COOKIES_B64 ?? '').trim();
     if (b64) {
