@@ -454,7 +454,7 @@ async function runYouTubeDownload(
     const proc = spawn(ytDlpCmd, [
       ...getYtDlpExtraArgs(),
       '-f',
-      'bestaudio[ext=m4a][abr<=160]/bestaudio[ext=m4a]/bestaudio[ext=webm]/bestaudio',
+      'bestaudio[ext=m4a]/bestaudio/best',
       '--concurrent-fragments',
       '8',
       '--socket-timeout',
